@@ -1,0 +1,761 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  user
+  admin
+  @@map("user_role")
+}
+enum UserTokenType {
+  email_verification
+  phone_verification
+  password_reset
+  couple_invite
+  @@map("user_token_type")
+}
+enum PushPlatform {
+  ios
+  android
+  web
+  @@map("push_platform")
+}
+enum NotificationType {
+  task_deadline
+  bill_deadline
+  chore_upcoming
+  shopping_missing
+  mood_checkin
+  recommendation
+  couple
+  system
+  @@map("notification_type")
+}
+enum MediaCategory {
+  book
+  comic
+  movie
+  cinema
+  series
+  anime
+  dorama
+  game
+  @@map("media_category")
+}
+enum MediaClub {
+  books
+  movies
+  series
+  games
+  @@map("media_club")
+}
+enum EntryStatus {
+  planned
+  in_progress
+  completed
+  dropped
+  @@map("entry_status")
+}
+enum RecommendationStatus {
+  pending
+  accepted
+  dismissed
+  @@map("recommendation_status")
+}
+enum AgendaStatus {
+  pending
+  done
+  @@map("agenda_status")
+}
+enum AgendaVisibility {
+  shared
+  private
+  @@map("agenda_visibility")
+}
+enum TransactionKind {
+  income
+  expense
+  @@map("transaction_kind")
+}
+enum TransactionCategory {
+  salary
+  extra_income
+  shopping
+  food
+  other
+  @@map("transaction_category")
+}
+enum BillStatus {
+  pending
+  paid
+  overdue
+  @@map("bill_status")
+}
+enum FundMovementType {
+  deposit
+  withdrawal
+  @@map("fund_movement_type")
+}
+enum AssignmentMethod {
+  manual
+  random
+  @@map("assignment_method")
+}
+enum AssignmentStatus {
+  proposed
+  accepted
+  done
+  skipped
+  @@map("assignment_status")
+}
+enum UrgencyLevel {
+  low
+  medium
+  high
+  @@map("urgency_level")
+}
+enum ShoppingListKind {
+  general
+  month_end
+  @@map("shopping_list_kind")
+}
+enum ShoppingItemStatus {
+  pending
+  bought
+  @@map("shopping_item_status")
+}
+enum GalleryFileKind {
+  photo
+  video
+  @@map("gallery_file_kind")
+}
+enum FocusStatus {
+  running
+  completed
+  interrupted
+  @@map("focus_status")
+}
+enum GoalStatus {
+  active
+  completed
+  cancelled
+  @@map("goal_status")
+}
+enum WishStatus {
+  wanted
+  purchased
+  @@map("wish_status")
+}
+enum FlowIntensity {
+  none
+  light
+  medium
+  heavy
+  @@map("flow_intensity")
+}
+
+model Couple {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@map("couples")
+  users User[]
+  mediaEntrys MediaEntry[]
+  recommendations Recommendation[]
+  eventCategorys EventCategory[]
+  agendaItems AgendaItem[]
+  transactions Transaction[]
+  bills Bill[]
+  emergencyFundMovements EmergencyFundMovement[]
+  chores Chore[]
+  shoppingLists ShoppingList[]
+  coupleAchievements CoupleAchievement[]
+  galleryAlbums GalleryAlbum[]
+  files GalleryFile[]
+  coupleGoals CoupleGoal[]
+  wishlistItems WishlistItem[]
+  notes Note[]
+}
+
+model User {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String    @db.VarChar(100)
+  birthDate       DateTime  @db.Date @map("birth_date")
+  email           String    @unique @db.VarChar(255)
+  phone           String?   @unique @db.VarChar(20)
+  passwordHash    String    @db.VarChar(255) @map("password_hash")
+  role            UserRole  @default(user)
+  emailVerifiedAt DateTime? @db.Timestamptz(6) @map("email_verified_at")
+  phoneVerifiedAt DateTime? @db.Timestamptz(6) @map("phone_verified_at")
+  coupleId        String?   @db.Uuid @map("couple_id")
+  couple          Couple?   @relation(fields: [coupleId], references: [id], onDelete: SetNull)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  deletedAt       DateTime? @db.Timestamptz(6) @map("deleted_at")
+  @@index([coupleId])
+  @@map("users")
+  tokenUser UserToken[] @relation("TokenUser")
+  sessionUser RefreshSession[] @relation("SessionUser")
+  pushUser PushToken[] @relation("PushUser")
+  notificationUser Notification[] @relation("NotificationUser")
+  entryAddedBy MediaEntry[] @relation("EntryAddedBy")
+  ratingUser MediaRating[] @relation("RatingUser")
+  readingGoalCreatedBy ReadingGoal[] @relation("ReadingGoalCreatedBy")
+  recommendationFrom Recommendation[] @relation("RecommendationFrom")
+  recommendationTo Recommendation[] @relation("RecommendationTo")
+  agendaCreatedBy AgendaItem[] @relation("AgendaCreatedBy")
+  agendaAssignedTo AgendaItem[] @relation("AgendaAssignedTo")
+  agendaCompletedBy AgendaItem[] @relation("AgendaCompletedBy")
+  transactionUser Transaction[] @relation("TransactionUser")
+  billCreatedBy Bill[] @relation("BillCreatedBy")
+  billPaidBy Bill[] @relation("BillPaidBy")
+  fundUser EmergencyFundMovement[] @relation("FundUser")
+  choreCreatedBy Chore[] @relation("ChoreCreatedBy")
+  choreDefaultAssignee Chore[] @relation("ChoreDefaultAssignee")
+  choreRewardProposedBy Chore[] @relation("ChoreRewardProposedBy")
+  choreRewardApprovedBy Chore[] @relation("ChoreRewardApprovedBy")
+  choreAssignmentUser ChoreAssignment[] @relation("ChoreAssignmentUser")
+  shoppingListCreatedBy ShoppingList[] @relation("ShoppingListCreatedBy")
+  shoppingItemAddedBy ShoppingItem[] @relation("ShoppingItemAddedBy")
+  shoppingItemMissingBy ShoppingItem[] @relation("ShoppingItemMissingBy")
+  albumCreatedBy GalleryAlbum[] @relation("AlbumCreatedBy")
+  fileUploadedBy GalleryFile[] @relation("FileUploadedBy")
+  focusUser FocusSession[] @relation("FocusUser")
+  goalCreatedBy CoupleGoal[] @relation("GoalCreatedBy")
+  wishOwner WishlistItem[] @relation("WishOwner")
+  moodUser MoodLog[] @relation("MoodUser")
+  sleepUser SleepLog[] @relation("SleepUser")
+  cyclePeriodUser CyclePeriod[] @relation("CyclePeriodUser")
+  cycleLogUser CycleLog[] @relation("CycleLogUser")
+  noteAuthor Note[] @relation("NoteAuthor")
+}
+
+model UserToken {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String        @db.Uuid @map("user_id")
+  user      User          @relation("TokenUser", fields: [userId], references: [id], onDelete: Cascade)
+  type      UserTokenType
+  codeHash  String        @unique @db.VarChar(64) @map("code_hash")
+  expiresAt DateTime      @db.Timestamptz(6) @map("expires_at")
+  usedAt    DateTime?     @db.Timestamptz(6) @map("used_at")
+  createdAt DateTime      @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([userId, type])
+  @@map("user_tokens")
+}
+
+model RefreshSession {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @db.Uuid @map("user_id")
+  user      User      @relation("SessionUser", fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @db.VarChar(64) @map("token_hash")
+  userAgent String? @map("user_agent")
+  ip        String?   @db.Inet
+  expiresAt DateTime  @db.Timestamptz(6) @map("expires_at")
+  revokedAt DateTime? @db.Timestamptz(6) @map("revoked_at")
+  createdAt DateTime  @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([userId])
+  @@map("refresh_sessions")
+}
+
+model PushToken {
+  id         String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String       @db.Uuid @map("user_id")
+  user       User         @relation("PushUser", fields: [userId], references: [id], onDelete: Cascade)
+  token      String       @unique
+  platform   PushPlatform
+  createdAt  DateTime     @default(now()) @db.Timestamptz(6) @map("created_at")
+  lastSeenAt DateTime     @default(now()) @db.Timestamptz(6) @map("last_seen_at")
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+model Notification {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String           @db.Uuid @map("user_id")
+  user         User             @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  type         NotificationType
+  title        String           @db.VarChar(150)
+  body         String?
+  refTable     String?          @db.VarChar(50) @map("ref_table")
+  refId        String?          @db.Uuid @map("ref_id")
+  scheduledFor DateTime         @default(now()) @db.Timestamptz(6) @map("scheduled_for")
+  sentAt       DateTime?        @db.Timestamptz(6) @map("sent_at")
+  readAt       DateTime?        @db.Timestamptz(6) @map("read_at")
+  createdAt    DateTime         @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@map("notifications")
+}
+
+model MediaCatalog {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  category      MediaCategory
+  title         String        @db.VarChar(255)
+  originalTitle String?       @db.VarChar(255) @map("original_title")
+  creator       String?       @db.VarChar(255)
+  releaseYear   Int?          @db.SmallInt @map("release_year")
+  genre         String?       @db.VarChar(100)
+  totalPages    Int? @map("total_pages")
+  coverUrl      String? @map("cover_url")
+  source        String        @default("manual") @db.VarChar(30)
+  externalId    String?       @db.VarChar(100) @map("external_id")
+  metadata      Json          @default("{}") @db.JsonB
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@unique([source, externalId])
+  @@map("media_catalog")
+  mediaEntrys MediaEntry[]
+  recommendations Recommendation[]
+}
+
+model MediaEntry {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId    String        @db.Uuid @map("couple_id")
+  couple      Couple        @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  catalogId   String?       @db.Uuid @map("catalog_id")
+  catalog     MediaCatalog? @relation(fields: [catalogId], references: [id], onDelete: SetNull)
+  addedById   String?       @map("added_by") @db.Uuid
+  addedBy     User?         @relation("EntryAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  category    MediaCategory
+  // Coluna GERADA no banco (media_club_of(category)); criada na migration 0002. Nunca é escrita pelo app.
+  club        MediaClub?
+  title       String        @db.VarChar(255)
+  genre       String?       @db.VarChar(100)
+  totalPages  Int? @map("total_pages")
+  status      EntryStatus   @default(planned)
+  consumedOn  DateTime?     @db.Date @map("consumed_on")
+  createdAt   DateTime      @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt   DateTime      @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@index([coupleId, category])
+  @@index([coupleId, consumedOn])
+  @@map("media_entries")
+  ratings MediaRating[]
+  goals ReadingGoal[]
+  recommendations Recommendation[]
+}
+
+model MediaRating {
+  entryId   String     @db.Uuid @map("entry_id")
+  entry     MediaEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  userId    String     @db.Uuid @map("user_id")
+  user      User       @relation("RatingUser", fields: [userId], references: [id], onDelete: Cascade)
+  rating    Decimal    @db.Decimal(3, 1)
+  comment   String?
+  ratedAt   DateTime   @default(now()) @db.Timestamptz(6) @map("rated_at")
+  updatedAt DateTime   @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@id([entryId, userId])
+  @@map("media_ratings")
+}
+
+model ReadingGoal {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  entryId     String     @db.Uuid @map("entry_id")
+  entry       MediaEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  createdById String?    @map("created_by") @db.Uuid
+  createdBy   User?      @relation("ReadingGoalCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  pagesTarget Int @map("pages_target")
+  pagesRead   Int        @default(0) @map("pages_read")
+  deadline    DateTime   @db.Date
+  completedAt DateTime?  @db.Timestamptz(6) @map("completed_at")
+  createdAt   DateTime   @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([entryId])
+  @@map("reading_goals")
+}
+
+model Recommendation {
+  id          String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId    String               @db.Uuid @map("couple_id")
+  couple      Couple               @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  fromUserId  String?              @db.Uuid @map("from_user_id")
+  fromUser    User?                @relation("RecommendationFrom", fields: [fromUserId], references: [id], onDelete: SetNull)
+  toUserId    String?              @db.Uuid @map("to_user_id")
+  toUser      User?                @relation("RecommendationTo", fields: [toUserId], references: [id], onDelete: SetNull)
+  category    MediaCategory
+  catalogId   String?              @db.Uuid @map("catalog_id")
+  catalog     MediaCatalog?        @relation(fields: [catalogId], references: [id], onDelete: SetNull)
+  title       String               @db.VarChar(255)
+  note        String?
+  status      RecommendationStatus @default(pending)
+  entryId     String?              @db.Uuid @map("entry_id")
+  entry       MediaEntry?          @relation(fields: [entryId], references: [id], onDelete: SetNull)
+  createdAt   DateTime             @default(now()) @db.Timestamptz(6) @map("created_at")
+  respondedAt DateTime?            @db.Timestamptz(6) @map("responded_at")
+  @@index([coupleId, status])
+  @@map("recommendations")
+}
+
+model EventCategory {
+  id       String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId String  @db.Uuid @map("couple_id")
+  couple   Couple  @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  name     String  @db.VarChar(60)
+  color    String? @db.Char(7)
+  @@unique([coupleId, name])
+  @@map("event_categories")
+  agendaItems AgendaItem[]
+}
+
+model AgendaItem {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId            String           @db.Uuid @map("couple_id")
+  couple              Couple           @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  createdById         String?          @map("created_by") @db.Uuid
+  createdBy           User?            @relation("AgendaCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  assignedToId        String?          @map("assigned_to") @db.Uuid
+  assignedTo          User?            @relation("AgendaAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  categoryId          String?          @db.Uuid @map("category_id")
+  category            EventCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  title               String           @db.VarChar(150)
+  description         String?
+  visibility          AgendaVisibility @default(shared)
+  dueAt               DateTime         @db.Timestamptz(6) @map("due_at")
+  allDay              Boolean          @default(false) @map("all_day")
+  remindMinutesBefore Int? @map("remind_minutes_before")
+  status              AgendaStatus     @default(pending)
+  completedAt         DateTime?        @db.Timestamptz(6) @map("completed_at")
+  completedById       String?          @map("completed_by") @db.Uuid
+  completedBy         User?            @relation("AgendaCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt           DateTime         @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@index([coupleId, dueAt])
+  @@index([assignedToId, status])
+  @@map("agenda_items")
+}
+
+model Transaction {
+  id          String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId    String              @db.Uuid @map("couple_id")
+  couple      Couple              @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  userId      String?             @db.Uuid @map("user_id")
+  user        User?               @relation("TransactionUser", fields: [userId], references: [id], onDelete: SetNull)
+  kind        TransactionKind
+  category    TransactionCategory
+  description String              @db.VarChar(255)
+  source      String?             @db.VarChar(100)
+  amount      Decimal             @db.Decimal(12, 2)
+  occurredOn  DateTime            @default(dbgenerated("CURRENT_DATE")) @db.Date @map("occurred_on")
+  isRecurring Boolean             @default(false) @map("is_recurring")
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt   DateTime            @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@index([coupleId, occurredOn])
+  @@map("transactions")
+  bills Bill[]
+}
+
+model Bill {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId         String       @db.Uuid @map("couple_id")
+  couple           Couple       @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  createdById      String?      @map("created_by") @db.Uuid
+  createdBy        User?        @relation("BillCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  name             String       @db.VarChar(120)
+  description      String?
+  amount           Decimal      @db.Decimal(12, 2)
+  dueDate          DateTime     @db.Date @map("due_date")
+  status           BillStatus   @default(pending)
+  isUrgent         Boolean      @default(false) @map("is_urgent")
+  isRecurring      Boolean      @default(false) @map("is_recurring")
+  remindDaysBefore Int          @default(3) @db.SmallInt @map("remind_days_before")
+  paidAt           DateTime?    @db.Timestamptz(6) @map("paid_at")
+  paidById         String?      @map("paid_by") @db.Uuid
+  paidBy           User?        @relation("BillPaidBy", fields: [paidById], references: [id], onDelete: SetNull)
+  transactionId    String?      @db.Uuid @map("transaction_id")
+  transaction      Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  createdAt        DateTime     @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt        DateTime     @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@index([coupleId, dueDate])
+  @@index([coupleId, status])
+  @@map("bills")
+}
+
+model EmergencyFundMovement {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId   String           @db.Uuid @map("couple_id")
+  couple     Couple           @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  userId     String?          @db.Uuid @map("user_id")
+  user       User?            @relation("FundUser", fields: [userId], references: [id], onDelete: SetNull)
+  type       FundMovementType
+  amount     Decimal          @db.Decimal(12, 2)
+  note       String?          @db.VarChar(255)
+  occurredOn DateTime         @default(dbgenerated("CURRENT_DATE")) @db.Date @map("occurred_on")
+  createdAt  DateTime         @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([coupleId, occurredOn])
+  @@map("emergency_fund_movements")
+}
+
+model Chore {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId           String            @db.Uuid @map("couple_id")
+  couple             Couple            @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  createdById        String?           @map("created_by") @db.Uuid
+  createdBy          User?             @relation("ChoreCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  name               String            @db.VarChar(120)
+  description        String?
+  level              Int               @default(1) @db.SmallInt
+  defaultAssigneeId  String?           @db.Uuid @map("default_assignee_id")
+  defaultAssignee    User?             @relation("ChoreDefaultAssignee", fields: [defaultAssigneeId], references: [id], onDelete: SetNull)
+  timeOfDay          DateTime?         @db.Time(6) @map("time_of_day")
+  daysOfWeek         Int[]             @db.SmallInt @map("days_of_week")
+  isActive           Boolean           @default(true) @map("is_active")
+  rewardDescription  String? @map("reward_description")
+  rewardProposedById String?           @map("reward_proposed_by") @db.Uuid
+  rewardProposedBy   User?             @relation("ChoreRewardProposedBy", fields: [rewardProposedById], references: [id], onDelete: SetNull)
+  rewardApprovedById String?           @map("reward_approved_by") @db.Uuid
+  rewardApprovedBy   User?             @relation("ChoreRewardApprovedBy", fields: [rewardApprovedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime          @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt          DateTime          @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@index([coupleId, isActive])
+  @@map("chores")
+  assignments ChoreAssignment[]
+}
+
+model ChoreAssignment {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  choreId     String           @db.Uuid @map("chore_id")
+  chore       Chore            @relation(fields: [choreId], references: [id], onDelete: Cascade)
+  assignedToId String?         @map("assigned_to") @db.Uuid
+  assignedTo  User?            @relation("ChoreAssignmentUser", fields: [assignedToId], references: [id], onDelete: SetNull)
+  forDate     DateTime         @db.Date @map("for_date")
+  method      AssignmentMethod @default(manual)
+  status      AssignmentStatus @default(proposed)
+  acceptedAt  DateTime?        @db.Timestamptz(6) @map("accepted_at")
+  completedAt DateTime?        @db.Timestamptz(6) @map("completed_at")
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@unique([choreId, forDate])
+  @@index([assignedToId, forDate])
+  @@map("chore_assignments")
+}
+
+model RewardSuggestion {
+  id       Int    @id @default(autoincrement())
+  title    String @unique @db.VarChar(150)
+  minLevel Int    @default(1) @db.SmallInt @map("min_level")
+  @@map("reward_suggestions")
+}
+
+model ShoppingList {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId    String           @db.Uuid @map("couple_id")
+  couple      Couple           @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  createdById String?          @map("created_by") @db.Uuid
+  createdBy   User?            @relation("ShoppingListCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  name        String           @db.VarChar(100)
+  kind        ShoppingListKind @default(general)
+  periodMonth DateTime?        @db.Date @map("period_month")
+  closedAt    DateTime?        @db.Timestamptz(6) @map("closed_at")
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([coupleId, kind])
+  @@map("shopping_lists")
+  items ShoppingItem[]
+}
+
+model ShoppingItem {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  listId            String             @db.Uuid @map("list_id")
+  list              ShoppingList       @relation(fields: [listId], references: [id], onDelete: Cascade)
+  addedById         String?            @map("added_by") @db.Uuid
+  addedBy           User?              @relation("ShoppingItemAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  name              String             @db.VarChar(150)
+  price             Decimal?           @db.Decimal(12, 2)
+  urgency           UrgencyLevel       @default(medium)
+  quantity          Decimal            @default(1) @db.Decimal(10, 2)
+  description       String?
+  dueDate           DateTime?          @db.Date @map("due_date")
+  status            ShoppingItemStatus @default(pending)
+  reportedMissingById String?          @map("reported_missing_by") @db.Uuid
+  reportedMissingBy User?              @relation("ShoppingItemMissingBy", fields: [reportedMissingById], references: [id], onDelete: SetNull)
+  reportedMissingAt DateTime?          @db.Timestamptz(6) @map("reported_missing_at")
+  boughtAt          DateTime?          @db.Timestamptz(6) @map("bought_at")
+  createdAt         DateTime           @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt         DateTime           @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@index([listId, status])
+  @@map("shopping_items")
+}
+
+model Achievement {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique @db.VarChar(60)
+  name        String   @db.VarChar(100)
+  description String
+  icon        String?  @db.VarChar(50)
+  points      Int      @default(0)
+  @@map("achievements")
+  coupleAchievements CoupleAchievement[]
+}
+
+model CoupleAchievement {
+  coupleId      String      @db.Uuid @map("couple_id")
+  couple        Couple      @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  achievementId Int @map("achievement_id")
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now()) @db.Timestamptz(6) @map("unlocked_at")
+  @@id([coupleId, achievementId])
+  @@map("couple_achievements")
+}
+
+model GalleryAlbum {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId    String   @db.Uuid @map("couple_id")
+  couple      Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  createdById String?  @map("created_by") @db.Uuid
+  createdBy   User?    @relation("AlbumCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  name        String   @db.VarChar(120)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@map("gallery_albums")
+  files GalleryFile[]
+}
+
+model GalleryFile {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId     String          @db.Uuid @map("couple_id")
+  couple       Couple          @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  albumId      String?         @db.Uuid @map("album_id")
+  album        GalleryAlbum?   @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  uploadedById String?         @map("uploaded_by") @db.Uuid
+  uploadedBy   User?           @relation("FileUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  kind         GalleryFileKind
+  storageKey   String          @unique @map("storage_key")
+  mimeType     String          @db.VarChar(100) @map("mime_type")
+  sizeBytes    BigInt? @map("size_bytes")
+  caption      String?
+  takenAt      DateTime?       @db.Timestamptz(6) @map("taken_at")
+  createdAt    DateTime        @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([coupleId, takenAt])
+  @@map("gallery_files")
+}
+
+model FocusSession {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String      @db.Uuid @map("user_id")
+  user           User        @relation("FocusUser", fields: [userId], references: [id], onDelete: Cascade)
+  label          String?     @db.VarChar(100)
+  plannedMinutes Int         @db.SmallInt @map("planned_minutes")
+  lockScreen     Boolean     @default(false) @map("lock_screen")
+  status         FocusStatus @default(running)
+  startedAt      DateTime    @default(now()) @db.Timestamptz(6) @map("started_at")
+  endedAt        DateTime?   @db.Timestamptz(6) @map("ended_at")
+  @@index([userId, startedAt])
+  @@map("focus_sessions")
+}
+
+model CoupleGoal {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId    String     @db.Uuid @map("couple_id")
+  couple      Couple     @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  createdById String?    @map("created_by") @db.Uuid
+  createdBy   User?      @relation("GoalCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  title       String     @db.VarChar(150)
+  description String?
+  targetDate  DateTime?  @db.Date @map("target_date")
+  status      GoalStatus @default(active)
+  completedAt DateTime?  @db.Timestamptz(6) @map("completed_at")
+  createdAt   DateTime   @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt   DateTime   @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@index([coupleId, status])
+  @@map("couple_goals")
+  steps CoupleGoalStep[]
+}
+
+model CoupleGoalStep {
+  id       String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  goalId   String     @db.Uuid @map("goal_id")
+  goal     CoupleGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  title    String     @db.VarChar(150)
+  position Int        @default(0) @db.SmallInt
+  isDone   Boolean    @default(false) @map("is_done")
+  doneAt   DateTime?  @db.Timestamptz(6) @map("done_at")
+  @@index([goalId, position])
+  @@map("couple_goal_steps")
+}
+
+model WishlistItem {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId       String     @db.Uuid @map("couple_id")
+  couple         Couple     @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  ownerId        String?    @db.Uuid @map("owner_id")
+  owner          User?      @relation("WishOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  name           String     @db.VarChar(150)
+  url            String?
+  estimatedPrice Decimal?   @db.Decimal(12, 2) @map("estimated_price")
+  priority       UrgencyLevel @default(medium)
+  status         WishStatus @default(wanted)
+  purchasedAt    DateTime?  @db.Timestamptz(6) @map("purchased_at")
+  createdAt      DateTime   @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt      DateTime   @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@index([coupleId, status])
+  @@map("wishlist_items")
+}
+
+model MoodLog {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String   @db.Uuid @map("user_id")
+  user              User     @relation("MoodUser", fields: [userId], references: [id], onDelete: Cascade)
+  mood              Int      @db.SmallInt
+  emotions          String[]
+  note              String?
+  prompted          Boolean  @default(false)
+  sharedWithPartner Boolean  @default(true) @map("shared_with_partner")
+  loggedAt          DateTime @default(now()) @db.Timestamptz(6) @map("logged_at")
+  @@index([userId, loggedAt])
+  @@map("mood_logs")
+}
+
+model SleepLog {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String   @db.Uuid @map("user_id")
+  user              User     @relation("SleepUser", fields: [userId], references: [id], onDelete: Cascade)
+  sleepDate         DateTime @db.Date @map("sleep_date")
+  hoursSlept        Decimal  @db.Decimal(4, 2) @map("hours_slept")
+  bedtime           DateTime? @db.Time(6)
+  wakeTime          DateTime? @db.Time(6) @map("wake_time")
+  quality           Int?     @db.SmallInt
+  notes             String?
+  sharedWithPartner Boolean  @default(false) @map("shared_with_partner")
+  createdAt         DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt         DateTime @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@unique([userId, sleepDate])
+  @@map("sleep_logs")
+}
+
+model CyclePeriod {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @db.Uuid @map("user_id")
+  user      User      @relation("CyclePeriodUser", fields: [userId], references: [id], onDelete: Cascade)
+  startDate DateTime  @db.Date @map("start_date")
+  endDate   DateTime? @db.Date @map("end_date")
+  createdAt DateTime  @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@unique([userId, startDate])
+  @@map("cycle_periods")
+}
+
+model CycleLog {
+  id                String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String        @db.Uuid @map("user_id")
+  user              User          @relation("CycleLogUser", fields: [userId], references: [id], onDelete: Cascade)
+  logDate           DateTime      @db.Date @map("log_date")
+  flow              FlowIntensity @default(none)
+  symptoms          String[]
+  notes             String?
+  sharedWithPartner Boolean       @default(false) @map("shared_with_partner")
+  createdAt         DateTime      @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt         DateTime      @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@unique([userId, logDate])
+  @@map("cycle_logs")
+}
+
+model Note {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coupleId  String   @db.Uuid @map("couple_id")
+  couple    Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  authorId  String?  @db.Uuid @map("author_id")
+  author    User?    @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  title     String?  @db.VarChar(150)
+  content   String
+  isShared  Boolean  @default(true) @map("is_shared")
+  isPinned  Boolean  @default(false) @map("is_pinned")
+  remindAt  DateTime? @db.Timestamptz(6) @map("remind_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6) @map("updated_at")
+  @@map("notes")
+}
